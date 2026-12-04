@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Small Patch Set Speeds Up Decode on Radeon Cards &middot; Slagforge Labs</title>
+<meta name="description" content="Nineteen patches for AMD cards report large decode gains, and raise the question of what a speed fork is allowed to change.">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="A Small Patch Set Speeds Up Decode on Radeon Cards &middot; Slagforge Labs">
+<meta property="og:description" content="Nineteen patches for AMD cards report large decode gains, and raise the question of what a speed fork is allowed to change.">
+<meta property="og:url" content="https://slagforgelabs.ca/research/amd-rdna-patch-set-speed.html">
+<meta property="og:image" content="https://slagforgelabs.ca/images/art/treated/gideon-header.jpg">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A Small Patch Set Speeds Up Decode on Radeon Cards &middot; Slagforge Labs">
+<meta name="twitter:description" content="Nineteen patches for AMD cards report large decode gains, and raise the question of what a speed fork is allowed to change.">
+<meta name="twitter:image" content="https://slagforgelabs.ca/images/art/treated/gideon-header.jpg">
+
+<link rel="icon" href="../images/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="../styles.css?v=202610261935">
+</head>
+<body class="bg-video-on">
+
+<!-- Video background. The SVG motif below is kept intact and is only hidden
+     by body.bg-video-on in styles.css. -->
+<div class="bg-poster" aria-hidden="true"></div>
+<video class="bg-video" autoplay muted loop playsinline preload="auto"
+       poster="../images/cathode-bg-poster.jpg" aria-hidden="true" tabindex="-1">
+  <source src="../images/cathode-bg.mp4" type="video/mp4">
+</video>
+<div class="bg-video-scrim" aria-hidden="true"></div>
+
+<!-- Circuit motif: traces fan out from bottom centre and fade toward the top.
+     Decorative only, inline SVG so the page makes no outside requests. -->
+<svg class="motif" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="motifStroke" x1="600" y1="700" x2="600" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fdc008"/>
+      <stop offset="1" stop-color="#fc7800"/>
+    </linearGradient>
+    <linearGradient id="motifFade" x1="600" y1="700" x2="600" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.85"/>
+      <stop offset="0.6" stop-color="#fff" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="motifMask"><rect width="1200" height="700" fill="url(#motifFade)"/></mask>
+
+    <path id="motifT1" d="M600 700V640H380V300H200"/>
+    <path id="motifT2" d="M600 700V640H820V300H1000"/>
+    <path id="motifT3" d="M600 700V600H460V220H280"/>
+    <path id="motifT4" d="M600 700V600H740V220H920"/>
+    <path id="motifT5" d="M600 700V580H980V380"/>
+    <path id="motifT6" d="M600 700V580H220V380"/>
+  </defs>
+
+  <g stroke="url(#motifStroke)" stroke-width="1.6" opacity="0.35" mask="url(#motifMask)">
+    <use href="#motifT1"/><use href="#motifT2"/><use href="#motifT3"/>
+    <use href="#motifT4"/><use href="#motifT5"/><use href="#motifT6"/>
+  </g>
+
+  <g class="motif-flow" stroke="url(#motifStroke)" stroke-width="2.2" opacity="0.8" mask="url(#motifMask)">
+    <use href="#motifT1"/><use href="#motifT2"/><use href="#motifT3"/>
+    <use href="#motifT4"/><use href="#motifT5"/><use href="#motifT6"/>
+  </g>
+
+  <g fill="#fdc008" opacity="0.9" mask="url(#motifMask)">
+    <circle cx="200" cy="300" r="5"/><circle cx="1000" cy="300" r="5"/>
+    <circle cx="280" cy="220" r="5"/><circle cx="920" cy="220" r="5"/>
+    <circle cx="980" cy="380" r="4.4"/><circle cx="220" cy="380" r="4.4"/>
+  </g>
+
+  <g class="motif-pulses" fill="#fdc008" mask="url(#motifMask)">
+    <circle r="5"><animateMotion dur="7s" repeatCount="indefinite" begin="0s"><mpath href="#motifT1"/></animateMotion></circle>
+    <circle r="5"><animateMotion dur="8.5s" repeatCount="indefinite" begin="1.2s"><mpath href="#motifT2"/></animateMotion></circle>
+    <circle r="4.6"><animateMotion dur="9s" repeatCount="indefinite" begin="2.6s"><mpath href="#motifT3"/></animateMotion></circle>
+    <circle r="4.6"><animateMotion dur="7.5s" repeatCount="indefinite" begin="0.7s"><mpath href="#motifT4"/></animateMotion></circle>
+    <circle r="4.2"><animateMotion dur="10s" repeatCount="indefinite" begin="3.4s"><mpath href="#motifT5"/></animateMotion></circle>
+    <circle r="4.2"><animateMotion dur="9.5s" repeatCount="indefinite" begin="4.1s"><mpath href="#motifT6"/></animateMotion></circle>
+  </g>
+</svg>
+
+<main>
+  <nav>
+    <a href="../index.html">Home</a>
+    <a href="../slagbots/index.html">Slagbots</a>
+    <a href="../services/index.html">Services</a>
+    <a href="../systems/index.html">Systems</a>
+    <a href="../research/index.html" aria-current="page">Research</a>
+    <a href="../tools/index.html">Tools</a>
+  </nav>
+  <a href="../index.html" class="brand-logo-link" aria-label="Slagforge Labs home"><img src="../images/logo.png" alt="Slagforge Labs" class="brand-logo"></a>
+
+    <figure class="post-hero">
+    <img src="../images/art/treated/gideon-header.jpg" alt="Engraving of Gideon selecting his soldiers at the water, the men he will send home gathered behind them" width="1800" height="600">
+    <div class="post-hero-inner">
+      <h1>A Small Patch Set Speeds Up Decode on Radeon Cards</h1>
+    </div>
+  </figure>
+  <p class="post-meta">December 2, 2026</p>
+
+  <p>An AMD user published a set of patches for llama.cpp this week that took a Radeon AI Pro R9700 from roughly 35 to 55 tokens per second of decode, and prefill from about 700 to 1,300 tokens per second. One card, one model, one measurement, so call it a report rather than a benchmark. The argument the post started is worth more than the numbers.</p>
+
+  <p>The project is a patch set called RDNA boosts: upstream llama.cpp at a pinned commit, plus 19 patches targeted at AMD's RDNA3, RDNA 3.5 and RDNA4 families. It is not a divergent fork. The patch series is rebuilt on each new upstream base, roughly weekly, and the current release rebases onto a snapshot from December 1 that is 190 commits newer than the one before. The cost is stated plainly: you sit on a pinned base, so you rebuild the set at every new upstream point or follow the project's branch. It is MIT licensed, has 545 stars, ships prebuilt ROCm container images, and was pushed again this week.</p>
+
+  <p>The gains come from hardware work rather than arithmetic tricks: WMMA flash attention, a chunked gated delta net prefill kernel, fused MoE and k quant decode paths, and a memory campaign that frees several GiB of VRAM. RDNA4 sees the most benefit, RDNA3 gets back ports, RDNA2 is best effort and unvalidated.</p>
+
+  <p>That is the good version of this kind of project. The post's real contribution is naming the bad version. It argues that some of the new hardware specific engines chase tokens per second by changing how the model decides rather than how the hardware runs, and claims one popular MoE engine will prefer experts already resident in VRAM over the experts the router actually chose, when the second are sitting on disk. That is a real shortcut and it is not free. I could not verify the claim, and users of that engine dispute the framing in the thread, so hold it as an accusation and not a finding. The general point survives either way: speed that comes from altered routing or loosened numerics is a different model.</p>
+
+  <p>What the honest version looks like is inside this patch set. Its release gate runs speculative decoding on and off at temperature zero and compares a hash of the generated text. In the published table, for Qwen3.8-27B at Q8 with a bf16 cache across three cards, the built in MTP draft takes reasoning from 42.1 to 79.6 tokens per second and prose from 41.4 to 102.0, and the text hash matches the arm without speculation. Those are the author's own numbers, unverified by anyone else, but the method is the part to copy. Keep a reference output, compare the text, and only then believe the counter.</p>
+
+  <p>The ceiling also depends on the exact chip. One commenter on an RDNA3 integrated GPU measured 15 percent on prefill and 3 percent on decode, then found the build could no longer address all of the unified memory and went back to Vulkan. A second reported more than doubling on a 7900 XTX with a different fork. Treat any single percentage as belonging to the card it was measured on.</p>
+
+  <p>The other half of the story is that upstream keeps absorbing this work. On December 2, llama.cpp merged Vulkan support for KV cache rows in flash attention and a few row quantized matrix multiply for NVFP4 on CUDA. The lead a fork can hold is real, and it narrows.</p>
+
+  <p>Elsewhere in engines, ExLlamaV3 shipped v1.6.9 on December 2, a day after v1.6.8. The 1.6.8 release added separate offload configurations for a draft model and its target, plus improved CPU offloading, which is the feature that matters if you run speculative decoding across a mixed VRAM and RAM budget. The 1.6.9 release fixed disk caching and batching above eight.</p>
+
+  <figure class="post-figure post-figure--narrow">
+    <img src="../images/art/treated/moses-motif-3x2.jpg" alt="Engraving of Moses coming down from Mount Sinai carrying the tablets, the people worshipping below the mountain" width="1200" height="800">
+    <figcaption>Moses Comes Down from Mount Sinai, after Gustave Dor&eacute;. He returns with the whole spec. Upstream has already moved on.</figcaption>
+  </figure>
+
+  <p>What to do with all of it. If you have an RDNA card and you are on stock llama.cpp, this patch set is a cheap experiment with a clean rollback: run the container, run your own prompt at temperature zero on both builds, and compare the text before you compare the speed. If a fork will not show you its output against a reference, the number it quotes is not a measurement of the model you are running.</p>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ol>
+      <li>devnull.land, <a href="https://devnull.land/amd-specific-llama-cpp">AMD specific fork of llama.cpp</a>, November 26, 2026.</li>
+      <li>Hacker News, <a href="https://news.ycombinator.com/item?id=50657265">discussion of the patch set</a>, 450 points, November 26, 2026.</li>
+      <li>stew675, <a href="https://github.com/stew675/llama-cpp-rdna-boosts">llama-cpp-rdna-boosts</a>, MIT licensed, 545 stars.</li>
+      <li>Project benchmark table, <a href="https://github.com/stew675/llama-cpp-rdna-boosts/blob/main/benchmarks/2026-12-01-r400-mtp-4axis.md">r400 four axis adaptive MTP</a>, December 1, 2026.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/33172">#33172</a>, Vulkan KV cache rows in flash attention, merged December 2, 2026.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/32610">#32610</a>, CUDA few row MMQ for NVFP4, merged December 2, 2026.</li>
+      <li>ExLlamaV3 <a href="https://github.com/turboderp-org/exllamav3/releases/tag/v1.6.8">v1.6.8 release notes</a>, December 1, 2026.</li>
+    </ol>
+  </div>
+
+  <footer>
+    <p>Every project starts with a conversation.</p>
+    <p><a href="mailto:lab@slagforgelabs.ca">lab@slagforgelabs.ca</a></p>
+    <p><a href="../contact/index.html">Contact</a> &nbsp;/&nbsp; <a href="../terms/index.html">Terms</a> &nbsp;/&nbsp; <a href="../privacy/index.html">Privacy</a> &nbsp;/&nbsp; <a href="../legal/index.html">Legal</a> &nbsp;/&nbsp; <a href="../tools/index.html">Tools</a></p>
+    <p>Sudbury, Ontario Canada.</p>
+    <p>&copy; 2026 Slagforge Labs. All rights reserved.<br>Slagbot&trade; and Slagboss&trade; are trademarks of Slagforge Labs.</p>
+  </footer>
+</main>
+<script src="../hero-drift.js?v=202610261935" defer></script>
+<script src="../stray-bots.js?v=202610261935" defer></script>
+</body>
+</html>
