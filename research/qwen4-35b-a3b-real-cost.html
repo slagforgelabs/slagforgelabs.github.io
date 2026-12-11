@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A 35B Model That Arrives as 114 Gigabytes &middot; Slagforge Labs</title>
+<meta name="description" content="The 35B label hides a 114 GB download. What the n-gram lookup table does to your memory budget, and the one week old tooling that runs it.">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="A 35B Model That Arrives as 114 Gigabytes &middot; Slagforge Labs">
+<meta property="og:description" content="The 35B label hides a 114 GB download. What the n-gram lookup table does to your memory budget, and the one week old tooling that runs it.">
+<meta property="og:url" content="https://slagforgelabs.ca/research/qwen4-35b-a3b-real-cost.html">
+<meta property="og:image" content="https://slagforgelabs.ca/images/art/treated/four-beasts-header.jpg">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A 35B Model That Arrives as 114 Gigabytes &middot; Slagforge Labs">
+<meta name="twitter:description" content="The 35B label hides a 114 GB download. What the n-gram lookup table does to your memory budget, and the one week old tooling that runs it.">
+<meta name="twitter:image" content="https://slagforgelabs.ca/images/art/treated/four-beasts-header.jpg">
+
+<link rel="icon" href="../images/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="../styles.css?v=202610261935">
+</head>
+<body class="bg-video-on">
+
+<!-- Video background. The SVG motif below is kept intact and is only hidden
+     by body.bg-video-on in styles.css. -->
+<div class="bg-poster" aria-hidden="true"></div>
+<video class="bg-video" autoplay muted loop playsinline preload="auto"
+       poster="../images/cathode-bg-poster.jpg" aria-hidden="true" tabindex="-1">
+  <source src="../images/cathode-bg.mp4" type="video/mp4">
+</video>
+<div class="bg-video-scrim" aria-hidden="true"></div>
+
+<!-- Circuit motif: traces fan out from bottom centre and fade toward the top.
+     Decorative only, inline SVG so the page makes no outside requests. -->
+<svg class="motif" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="motifStroke" x1="600" y1="700" x2="600" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fdc008"/>
+      <stop offset="1" stop-color="#fc7800"/>
+    </linearGradient>
+    <linearGradient id="motifFade" x1="600" y1="700" x2="600" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.85"/>
+      <stop offset="0.6" stop-color="#fff" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="motifMask"><rect width="1200" height="700" fill="url(#motifFade)"/></mask>
+
+    <path id="motifT1" d="M600 700V640H380V300H200"/>
+    <path id="motifT2" d="M600 700V640H820V300H1000"/>
+    <path id="motifT3" d="M600 700V600H460V220H280"/>
+    <path id="motifT4" d="M600 700V600H740V220H920"/>
+    <path id="motifT5" d="M600 700V580H980V380"/>
+    <path id="motifT6" d="M600 700V580H220V380"/>
+  </defs>
+
+  <g stroke="url(#motifStroke)" stroke-width="1.6" opacity="0.35" mask="url(#motifMask)">
+    <use href="#motifT1"/><use href="#motifT2"/><use href="#motifT3"/>
+    <use href="#motifT4"/><use href="#motifT5"/><use href="#motifT6"/>
+  </g>
+
+  <g class="motif-flow" stroke="url(#motifStroke)" stroke-width="2.2" opacity="0.8" mask="url(#motifMask)">
+    <use href="#motifT1"/><use href="#motifT2"/><use href="#motifT3"/>
+    <use href="#motifT4"/><use href="#motifT5"/><use href="#motifT6"/>
+  </g>
+
+  <g fill="#fdc008" opacity="0.9" mask="url(#motifMask)">
+    <circle cx="200" cy="300" r="5"/><circle cx="1000" cy="300" r="5"/>
+    <circle cx="280" cy="220" r="5"/><circle cx="920" cy="220" r="5"/>
+    <circle cx="980" cy="380" r="4.4"/><circle cx="220" cy="380" r="4.4"/>
+  </g>
+
+  <g class="motif-pulses" fill="#fdc008" mask="url(#motifMask)">
+    <circle r="5"><animateMotion dur="7s" repeatCount="indefinite" begin="0s"><mpath href="#motifT1"/></animateMotion></circle>
+    <circle r="5"><animateMotion dur="8.5s" repeatCount="indefinite" begin="1.2s"><mpath href="#motifT2"/></animateMotion></circle>
+    <circle r="4.6"><animateMotion dur="9s" repeatCount="indefinite" begin="2.6s"><mpath href="#motifT3"/></animateMotion></circle>
+    <circle r="4.6"><animateMotion dur="7.5s" repeatCount="indefinite" begin="0.7s"><mpath href="#motifT4"/></animateMotion></circle>
+    <circle r="4.2"><animateMotion dur="10s" repeatCount="indefinite" begin="3.4s"><mpath href="#motifT5"/></animateMotion></circle>
+    <circle r="4.2"><animateMotion dur="9.5s" repeatCount="indefinite" begin="4.1s"><mpath href="#motifT6"/></animateMotion></circle>
+  </g>
+</svg>
+
+<main>
+  <nav>
+    <a href="../index.html">Home</a>
+    <a href="../slagbots/index.html">Slagbots</a>
+    <a href="../services/index.html">Services</a>
+    <a href="../systems/index.html">Systems</a>
+    <a href="../research/index.html" aria-current="page">Research</a>
+    <a href="../tools/index.html">Tools</a>
+  </nav>
+  <a href="../index.html" class="brand-logo-link" aria-label="Slagforge Labs home"><img src="../images/logo.png" alt="Slagforge Labs" class="brand-logo"></a>
+
+    <figure class="post-hero">
+    <img src="../images/art/treated/four-beasts-header.jpg" alt="Engraving of Daniel’s vision of the four beasts rising out of the sea, the beasts ranked in a row against the sky" width="1800" height="600">
+    <div class="post-hero-inner">
+      <h1>A 35B Model That Arrives as 114 Gigabytes</h1>
+    </div>
+  </figure>
+  <p class="post-meta">December 9, 2026</p>
+
+  <p>Qwen released Qwen4-35B-A3B on December 3 under Apache 2.0. The label says 35B total with 3B active per token. The download is 113.7 GB.</p>
+
+  <p>Both numbers are true, and the distance between them is the thing to understand before you plan a build.</p>
+
+  <p>The 35B is the language model. Alongside it sit two more blocks: a 20B n gram embedding table and a 2B multi token prediction head. At two bytes per parameter that is 57B parameters, so the files come to 114 GB. Qwen's own model card lists all three blocks separately, which is more candour than most releases offer.</p>
+
+  <p>The n gram table is a lookup, not arithmetic. Each token gathers a few rows out of ten million entries at layer two instead of running a matrix multiply. That changes what has to live where. Unsloth, who had quants up almost immediately, say their desktop app pages that table to SSD and gets a three bit build running inside 18 GB of RAM. That is their app and their claim, and I have not seen anyone reproduce it. Stock llama.cpp has no equivalent SSD path for the table today.</p>
+
+  <p>The file sizes are plain numbers, measured from the official conversions. Q2_K comes to 27.9 GB, Q4_K_M to 32.9 GB, Q8_0 to 49.0 GB, plus a vision projector around 0.6 GB if you want images. Those are disk and memory figures. They are not speed figures, and nothing here is a benchmark.</p>
+
+  <p>The architecture is worth a paragraph. Forty layers arranged as ten repeats of three Gated DeltaNet layers followed by one Qwen Sparse Attention layer, 256 experts with 8 routed plus 1 shared active, and a native context window of 1,048,576 tokens. The sparse attention layer only looks at a budgeted set of blocks, which is how a million tokens of context stays affordable.</p>
+
+  <p>For someone building on their own hardware, the arithmetic is unforgiving. A 32 GB card does not quite hold a Q4_K_M, which measures 32.9 GB, and even if it did there would be nothing left for the cache. The engine side is moving in the right direction. llama.cpp merged a change on December 9 that does the MoE expert cache lookup and refill inside the CUDA graph for batches of up to eight tokens, which removes a host round trip from every MoE layer. That is the machinery that makes offloading practical rather than theoretical.</p>
+
+  <p>But the tooling is one week old, and the open bug reports are not cosmetic. On llama.cpp, greedy output differs between the chat completions endpoint and the raw completion endpoint depending on how the prompt is split into batches, reported on a DGX Spark and reproduced on CPU alone. Temperature and top k are reported to have no effect. CUDA faults with an MTP draft depth of two or more. Vulkan on multiple GPUs produces slash spam. None of those are reasons to skip the model. They are reasons to pin a build, check your sampler, and not assume two endpoints give you the same answer.</p>
+
+  <p>Two hardware notes from the week. Minisforum dropped the price of its 192 GB mini PC to 6,599 dollars with a 2 TB drive, with up to 160 GB of that memory assignable to the integrated GPU according to the platform spec, which is enough for a Q8_0 plus a long context. And Intel shipped the Arc Pro B65 Super, 32 GB of GDDR6 with ECC at 608 GB/s at 260 W, claiming 91 percent of the inference performance of the larger B70. As always with Intel's numbers, wait for independent runs.</p>
+
+  <figure class="post-figure post-figure--narrow">
+    <img src="../images/art/treated/david-motif-3x2.png" alt="Engraving of David standing over the fallen Goliath, the two armies behind them" width="1400" height="933">
+    <figcaption>David Slays Goliath, after Gustave Dor&eacute;. The smaller thing is the one that wins. Three billion parameters are active per token.</figcaption>
+  </figure>
+
+  <p>The lesson is short. Read the file size, not the name. A model sold as 35B can need 114 GB of disk and 33 GB of weights, and the part that is a lookup table is the part you can move off the expensive memory. Whether your engine can move it this week is a different question from whether the architecture allows it.</p>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ol>
+      <li>Qwen, <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4-35B-A3B model card</a>, December 3, 2026.</li>
+      <li>Qwen, <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B/raw/main/config.json">config.json</a> (experts, layers, context).</li>
+      <li>ggml-org, <a href="https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF">official GGUF conversions with per quant file sizes</a>.</li>
+      <li>Unsloth, <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF">Dynamic quants and the SSD offload note</a>.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/33963">#33963</a>, MoE cache lookup inside the graph, merged December 9, 2026.</li>
+      <li>llama.cpp issue <a href="https://github.com/ggml-org/llama.cpp/issues/33751">#33751</a>, greedy output depends on prompt batch split.</li>
+      <li>llama.cpp issue <a href="https://github.com/ggml-org/llama.cpp/issues/34230">#34230</a>, temperature and top k have no effect.</li>
+      <li>llama.cpp issue <a href="https://github.com/ggml-org/llama.cpp/issues/33673">#33673</a>, CUDA failure with MTP draft depth two or more.</li>
+      <li>llama.cpp issue <a href="https://github.com/ggml-org/llama.cpp/issues/33862">#33862</a>, slash spam on Vulkan with multiple GPUs.</li>
+      <li>TechPowerUp, <a href="https://www.techpowerup.com/355501/minisforum-swaps-out-ryzen-ai-max-pro-495-and-drops-price-on-ryzen-ai-max-495-mini-pc">Minisforum drops the price on its 192 GB mini PC to 6,599 dollars</a>.</li>
+      <li>VideoCardz, <a href="https://videocardz.com/newz/minisforum-launches-ryzen-ai-max-495-mini-pc-with-192gb-memory-for-6599">same machine, memory split and port list</a>.</li>
+      <li>TechPowerUp, <a href="https://www.techpowerup.com/355482/intel-launches-arc-pro-b65-super-workstation-graphics-card">Intel launches the Arc Pro B65 Super</a>.</li>
+      <li>TechPowerUp, <a href="https://www.techpowerup.com/355498/asus-introduces-ugen-intel-arc-pro-b65-super-32-gb-graphics-card">ASUS specifications for the same GPU</a>.</li>
+    </ol>
+  </div>
+
+  <footer>
+    <p>Every project starts with a conversation.</p>
+    <p><a href="mailto:lab@slagforgelabs.ca">lab@slagforgelabs.ca</a></p>
+    <p><a href="../contact/index.html">Contact</a> &nbsp;/&nbsp; <a href="../terms/index.html">Terms</a> &nbsp;/&nbsp; <a href="../privacy/index.html">Privacy</a> &nbsp;/&nbsp; <a href="../legal/index.html">Legal</a> &nbsp;/&nbsp; <a href="../tools/index.html">Tools</a></p>
+    <p>Sudbury, Ontario Canada.</p>
+    <p>&copy; 2026 Slagforge Labs. All rights reserved.<br>Slagbot&trade; and Slagboss&trade; are trademarks of Slagforge Labs.</p>
+  </footer>
+</main>
+<script src="../hero-drift.js?v=202610261935" defer></script>
+<script src="../stray-bots.js?v=202610261935" defer></script>
+</body>
+</html>
