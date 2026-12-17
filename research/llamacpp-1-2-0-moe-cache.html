@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>llama.cpp 1.2.0 Makes Oversized MoE Models Usable &middot; Slagforge Labs</title>
+<meta name="description" content="Version 1.2.0 rewrites how the MoE cache gets fed, and direct I/O reaches macOS. The authors' own numbers, with the caveat that nobody has replicated them.">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="llama.cpp 1.2.0 Makes Oversized MoE Models Usable &middot; Slagforge Labs">
+<meta property="og:description" content="Version 1.2.0 rewrites how the MoE cache gets fed, and direct I/O reaches macOS. The authors' own numbers, with the caveat that nobody has replicated them.">
+<meta property="og:url" content="https://slagforgelabs.ca/research/llamacpp-1-2-0-moe-cache.html">
+<meta property="og:image" content="https://slagforgelabs.ca/images/art/treated/jericho-header.jpg">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="llama.cpp 1.2.0 Makes Oversized MoE Models Usable &middot; Slagforge Labs">
+<meta name="twitter:description" content="Version 1.2.0 rewrites how the MoE cache gets fed, and direct I/O reaches macOS. The authors' own numbers, with the caveat that nobody has replicated them.">
+<meta name="twitter:image" content="https://slagforgelabs.ca/images/art/treated/jericho-header.jpg">
+
+<link rel="icon" href="../images/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="../styles.css?v=202610261935">
+</head>
+<body class="bg-video-on">
+
+<!-- Video background. The SVG motif below is kept intact and is only hidden
+     by body.bg-video-on in styles.css. -->
+<div class="bg-poster" aria-hidden="true"></div>
+<video class="bg-video" autoplay muted loop playsinline preload="auto"
+       poster="../images/cathode-bg-poster.jpg" aria-hidden="true" tabindex="-1">
+  <source src="../images/cathode-bg.mp4" type="video/mp4">
+</video>
+<div class="bg-video-scrim" aria-hidden="true"></div>
+
+<!-- Circuit motif: traces fan out from bottom centre and fade toward the top.
+     Decorative only, inline SVG so the page makes no outside requests. -->
+<svg class="motif" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="motifStroke" x1="600" y1="700" x2="600" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fdc008"/>
+      <stop offset="1" stop-color="#fc7800"/>
+    </linearGradient>
+    <linearGradient id="motifFade" x1="600" y1="700" x2="600" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.85"/>
+      <stop offset="0.6" stop-color="#fff" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="motifMask"><rect width="1200" height="700" fill="url(#motifFade)"/></mask>
+
+    <path id="motifT1" d="M600 700V640H380V300H200"/>
+    <path id="motifT2" d="M600 700V640H820V300H1000"/>
+    <path id="motifT3" d="M600 700V600H460V220H280"/>
+    <path id="motifT4" d="M600 700V600H740V220H920"/>
+    <path id="motifT5" d="M600 700V580H980V380"/>
+    <path id="motifT6" d="M600 700V580H220V380"/>
+  </defs>
+
+  <g stroke="url(#motifStroke)" stroke-width="1.6" opacity="0.35" mask="url(#motifMask)">
+    <use href="#motifT1"/><use href="#motifT2"/><use href="#motifT3"/>
+    <use href="#motifT4"/><use href="#motifT5"/><use href="#motifT6"/>
+  </g>
+
+  <g class="motif-flow" stroke="url(#motifStroke)" stroke-width="2.2" opacity="0.8" mask="url(#motifMask)">
+    <use href="#motifT1"/><use href="#motifT2"/><use href="#motifT3"/>
+    <use href="#motifT4"/><use href="#motifT5"/><use href="#motifT6"/>
+  </g>
+
+  <g fill="#fdc008" opacity="0.9" mask="url(#motifMask)">
+    <circle cx="200" cy="300" r="5"/><circle cx="1000" cy="300" r="5"/>
+    <circle cx="280" cy="220" r="5"/><circle cx="920" cy="220" r="5"/>
+    <circle cx="980" cy="380" r="4.4"/><circle cx="220" cy="380" r="4.4"/>
+  </g>
+
+  <g class="motif-pulses" fill="#fdc008" mask="url(#motifMask)">
+    <circle r="5"><animateMotion dur="7s" repeatCount="indefinite" begin="0s"><mpath href="#motifT1"/></animateMotion></circle>
+    <circle r="5"><animateMotion dur="8.5s" repeatCount="indefinite" begin="1.2s"><mpath href="#motifT2"/></animateMotion></circle>
+    <circle r="4.6"><animateMotion dur="9s" repeatCount="indefinite" begin="2.6s"><mpath href="#motifT3"/></animateMotion></circle>
+    <circle r="4.6"><animateMotion dur="7.5s" repeatCount="indefinite" begin="0.7s"><mpath href="#motifT4"/></animateMotion></circle>
+    <circle r="4.2"><animateMotion dur="10s" repeatCount="indefinite" begin="3.4s"><mpath href="#motifT5"/></animateMotion></circle>
+    <circle r="4.2"><animateMotion dur="9.5s" repeatCount="indefinite" begin="4.1s"><mpath href="#motifT6"/></animateMotion></circle>
+  </g>
+</svg>
+
+<main>
+  <nav>
+    <a href="../index.html">Home</a>
+    <a href="../slagbots/index.html">Slagbots</a>
+    <a href="../services/index.html">Services</a>
+    <a href="../systems/index.html">Systems</a>
+    <a href="../research/index.html" aria-current="page">Research</a>
+    <a href="../tools/index.html">Tools</a>
+  </nav>
+  <a href="../index.html" class="brand-logo-link" aria-label="Slagforge Labs home"><img src="../images/logo.png" alt="Slagforge Labs" class="brand-logo"></a>
+
+    <figure class="post-hero">
+    <img src="../images/art/treated/jericho-header.jpg" alt="Engraving of the walls of Jericho coming down, the ark carried in procession and the crowd watching the ramparts collapse" width="2400" height="800">
+    <div class="post-hero-inner">
+      <h1>llama.cpp 1.2.0 Makes Oversized MoE Models Usable</h1>
+    </div>
+  </figure>
+  <p class="post-meta">December 16, 2026</p>
+
+  <p>llama.cpp shipped version 1.2.0 on December 16, and the part worth your attention is not the chat interface. It is three changes to the MoE cache, the mechanism that keeps the experts you are using on the graphics card and streams the rest from system memory or disk.</p>
+
+  <p>If you run a mixture of experts model that does not fit in memory, this is the release that makes it usable. The evidence sits in the pull requests, and it is the authors' own measurement on their own machines, not an independent benchmark.</p>
+
+  <p>On a 16 GB M2 Pro, a 20.6 GiB Qwen3.6-35B-A3B build went from 1.90 to 9.63 tokens per second in generation, and prompt processing from 9.11 to 47.81 tokens per second. On a 36 GB M4 Max the same build went from 1.97 to 14.63 tokens per second, on a 587 token prompt with 128 tokens generated. Before this release a Mac read those experts through mmap, which collapses once they no longer fit.</p>
+
+  <p>That change is small in code and large in effect. Direct I/O already worked on iOS, and bringing it to macOS meant widening six platform guards. It switches itself on when the mapped experts exceed available memory by 1.2 times. There is no flag to pass. Setting LLAMA_MOE_CACHE_DIRECT_IO to 0 or 1 overrides the rule if it guesses wrong on your machine.</p>
+
+  <p>The other two changes are about how the cache gets fed. Reads of missing experts now land in a ring of 32 pinned slots of 2 MiB per device and upload as soon as each read completes, so the disk and the copy engine run together. Pinned memory falls from 512 MiB to 64 MiB per device, which matters on unified memory machines where that memory comes out of the same pool. On a DGX Spark with a 156 GB DeepSeek checkpoint and a 16 GB cache, the 418 token prompt fell from roughly 150 seconds to 9.5, and generation rose from 0.89 to 4.50 tokens per second.</p>
+
+  <p>The third change saves the round trip at every layer. For groups of up to 8 tokens the expert lookup and the copies now happen inside the graph, so the host no longer reads the selected experts at every layer. That work is Nvidia only, since the three new internal operations are implemented in the CUDA backend and not in HIP or MUSA. A big prompt buffer also now lends its idle memory to the cache during generation, measured at about 12 percent faster decode on an RTX 5090 in its own pull request.</p>
+
+  <p>Two other items in the release. It adds PTQ1_0, a ternary format at 1.75 bits per weight with one scale per 128 values, which keeps ternary weights exact instead of approximating them. The CPU path is in, and the CUDA support is a separate request that has not merged. And the llama.cpp server gains a service mode controlled through a local socket. Read the security note before you rely on it. Access is decided by the permissions on that socket file, there is no API key, and the pull request states Windows is untested.</p>
+
+  <p>What is uncertain: every number above is the submitting author's, on one machine, and some are single runs. Nobody has replicated them.</p>
+
+  <figure class="post-figure post-figure--narrow">
+    <img src="../images/art/treated/joseph-motif-3x2.jpg" alt="Engraving of Joseph standing before Pharaoh, the ruler on his throne and the court gathered around" width="1400" height="933">
+    <figcaption>Joseph Interprets Pharaoh's Dream, after Gustave Dor&eacute;. The reading of a dream is a lookup, and the lookup is the cheap part.</figcaption>
+  </figure>
+
+  <p>The week's other local story is DeepSeek's V4.1 Flash 1214 checkpoint, posted to the Hub on December 12 under an MIT licence and downloaded more than 44,000 times since it appeared. It is 510 GB of weights across 85 files, so it is a streaming target rather than a resident one. The engine work above is what lets a file that size behave like something you can actually use on a desktop.</p>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ol>
+      <li>ggml-org, <a href="https://github.com/ggml-org/llama.cpp/releases/tag/v1.2.0">llama.cpp v1.2.0 release notes</a>, December 16, 2026.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/33698">#33698</a>, pipelined direct I/O reads of the uploaded experts, with the DGX Spark numbers.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/34226">#34226</a>, MoE cache direct I/O allowed on macOS, with the M2 Pro and M4 Max tables.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/33473">#33473</a>, prefill scratch space lent to the MoE cache during decode, with the RTX 5090 figure.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/33963">#33963</a>, cache lookup and fill inside the graph for small batches.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/29672">#29672</a>, PTQ1_0 ternary format at group 128.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/29676">#29676</a>, CUDA support for PTQ1_0, still open.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/31489">#31489</a>, server service mode with a control endpoint on a local socket.</li>
+      <li>DeepSeek, <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214">V4.1 Flash 1214 model card</a> and file listing.</li>
+    </ol>
+  </div>
+
+  <footer>
+    <p>Every project starts with a conversation.</p>
+    <p><a href="mailto:lab@slagforgelabs.ca">lab@slagforgelabs.ca</a></p>
+    <p><a href="../contact/index.html">Contact</a> &nbsp;/&nbsp; <a href="../terms/index.html">Terms</a> &nbsp;/&nbsp; <a href="../privacy/index.html">Privacy</a> &nbsp;/&nbsp; <a href="../legal/index.html">Legal</a> &nbsp;/&nbsp; <a href="../tools/index.html">Tools</a></p>
+    <p>Sudbury, Ontario Canada.</p>
+    <p>&copy; 2026 Slagforge Labs. All rights reserved.<br>Slagbot&trade; and Slagboss&trade; are trademarks of Slagforge Labs.</p>
+  </footer>
+</main>
+<script src="../hero-drift.js?v=202610261935" defer></script>
+<script src="../stray-bots.js?v=202610261935" defer></script>
+</body>
+</html>
