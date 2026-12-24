@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same Weights, More Loops &middot; Slagforge Labs</title>
+<meta name="description" content="NVIDIA made the loop count a runtime setting on a four billion parameter model. The same 8.24 GB file runs the shared block up to four times per request, and the engine support is still a draft pull request.">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="Same Weights, More Loops &middot; Slagforge Labs">
+<meta property="og:description" content="NVIDIA made the loop count a runtime setting on a four billion parameter model. The same 8.24 GB file runs the shared block up to four times per request, and the engine support is still a draft pull request.">
+<meta property="og:url" content="https://slagforgelabs.ca/research/dory-2-loop-count.html">
+<meta property="og:image" content="https://slagforgelabs.ca/images/art/treated/jacob-header.jpg">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Same Weights, More Loops &middot; Slagforge Labs">
+<meta name="twitter:description" content="NVIDIA made the loop count a runtime setting on a four billion parameter model. The same 8.24 GB file runs the shared block up to four times per request, and the engine support is still a draft pull request.">
+<meta name="twitter:image" content="https://slagforgelabs.ca/images/art/treated/jacob-header.jpg">
+
+<link rel="icon" href="../images/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="../styles.css?v=202610261935">
+</head>
+<body class="bg-video-on">
+
+<!-- Video background. The SVG motif below is kept intact and is only hidden
+     by body.bg-video-on in styles.css. -->
+<div class="bg-poster" aria-hidden="true"></div>
+<video class="bg-video" autoplay muted loop playsinline preload="auto"
+       poster="../images/cathode-bg-poster.jpg" aria-hidden="true" tabindex="-1">
+  <source src="../images/cathode-bg.mp4" type="video/mp4">
+</video>
+<div class="bg-video-scrim" aria-hidden="true"></div>
+
+<!-- Circuit motif: traces fan out from bottom centre and fade toward the top.
+     Decorative only, inline SVG so the page makes no outside requests. -->
+<svg class="motif" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="motifStroke" x1="600" y1="700" x2="600" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fdc008"/>
+      <stop offset="1" stop-color="#fc7800"/>
+    </linearGradient>
+    <linearGradient id="motifFade" x1="600" y1="700" x2="600" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.85"/>
+      <stop offset="0.6" stop-color="#fff" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="motifMask"><rect width="1200" height="700" fill="url(#motifFade)"/></mask>
+
+    <path id="motifT1" d="M600 700V640H380V300H200"/>
+    <path id="motifT2" d="M600 700V640H820V300H1000"/>
+    <path id="motifT3" d="M600 700V600H460V220H280"/>
+    <path id="motifT4" d="M600 700V600H740V220H920"/>
+    <path id="motifT5" d="M600 700V580H980V380"/>
+    <path id="motifT6" d="M600 700V580H220V380"/>
+  </defs>
+
+  <g stroke="url(#motifStroke)" stroke-width="1.6" opacity="0.35" mask="url(#motifMask)">
+    <use href="#motifT1"/><use href="#motifT2"/><use href="#motifT3"/>
+    <use href="#motifT4"/><use href="#motifT5"/><use href="#motifT6"/>
+  </g>
+
+  <g class="motif-flow" stroke="url(#motifStroke)" stroke-width="2.2" opacity="0.8" mask="url(#motifMask)">
+    <use href="#motifT1"/><use href="#motifT2"/><use href="#motifT3"/>
+    <use href="#motifT4"/><use href="#motifT5"/><use href="#motifT6"/>
+  </g>
+
+  <g fill="#fdc008" opacity="0.9" mask="url(#motifMask)">
+    <circle cx="200" cy="300" r="5"/><circle cx="1000" cy="300" r="5"/>
+    <circle cx="280" cy="220" r="5"/><circle cx="920" cy="220" r="5"/>
+    <circle cx="980" cy="380" r="4.4"/><circle cx="220" cy="380" r="4.4"/>
+  </g>
+
+  <g class="motif-pulses" fill="#fdc008" mask="url(#motifMask)">
+    <circle r="5"><animateMotion dur="7s" repeatCount="indefinite" begin="0s"><mpath href="#motifT1"/></animateMotion></circle>
+    <circle r="5"><animateMotion dur="8.5s" repeatCount="indefinite" begin="1.2s"><mpath href="#motifT2"/></animateMotion></circle>
+    <circle r="4.6"><animateMotion dur="9s" repeatCount="indefinite" begin="2.6s"><mpath href="#motifT3"/></animateMotion></circle>
+    <circle r="4.6"><animateMotion dur="7.5s" repeatCount="indefinite" begin="0.7s"><mpath href="#motifT4"/></animateMotion></circle>
+    <circle r="4.2"><animateMotion dur="10s" repeatCount="indefinite" begin="3.4s"><mpath href="#motifT5"/></animateMotion></circle>
+    <circle r="4.2"><animateMotion dur="9.5s" repeatCount="indefinite" begin="4.1s"><mpath href="#motifT6"/></animateMotion></circle>
+  </g>
+</svg>
+
+<main>
+  <nav>
+    <a href="../index.html">Home</a>
+    <a href="../slagbots/index.html">Slagbots</a>
+    <a href="../services/index.html">Services</a>
+    <a href="../systems/index.html">Systems</a>
+    <a href="../research/index.html" aria-current="page">Research</a>
+    <a href="../tools/index.html">Tools</a>
+  </nav>
+  <a href="../index.html" class="brand-logo-link" aria-label="Slagforge Labs home"><img src="../images/logo.png" alt="Slagforge Labs" class="brand-logo"></a>
+
+
+    <figure class="post-hero">
+    <img src="../images/art/treated/jacob-header.jpg" alt="Engraving of Jacob wrestling the angel through the night, the two figures locked together above a shoreline" width="1560" height="520">
+    <div class="post-hero-inner">
+      <h1>Same Weights, More Loops</h1>
+    </div>
+  </figure>
+  <p class="post-meta">December 23, 2026</p>
+
+  <p>NVIDIA put Dory2.0 on the Hub this week. The BF16 weights landed on December 20 and the GGUF on December 22. The model is four billion parameters, and the loop count is a setting.</p>
+
+  <p>A shared block of 24 layers runs one to four times per request, between a 14 layer input block and a 14 layer output block. The same 8.24 GB file can be served cheaply or served well, and you decide which before the first token.</p>
+
+  <p>This is the first release I have seen where accuracy is a runtime dial rather than a second download.</p>
+
+  <p>For a home build the arithmetic is friendly. The BF16 GGUF is a single file of 8.24 GB, so it fits a 16 GB machine with room left for context. Repeating layers normally multiplies the attention cache, and NVIDIA's answer is last loop caching, where each pass overwrites the previous one so the cache stays at the one loop size. Their own figure puts default per loop caching at 2.5 times as much memory at four loops. Decode gets slower as loops go up, because the shared block runs again for every token. Nobody has published tokens per second at each setting on consumer hardware yet, so treat speed as unknown.</p>
+
+  <p>The accuracy numbers are NVIDIA's, measured on the BF16 checkpoint with their own harness, one run per setting. AIME25 goes from 74.8 at one loop to 94.6 at four. SWE Verified from 47.1 to 65.5. Terminal Bench 2.1 from 14.5 to 30.8, and IFBench from 67 to 76. Against Qwen3.6 35B it is ahead on math, instruction following and long context retrieval, 73.0 against 68.5 on AA LCR, and behind on coding and knowledge, where Qwen takes Terminal Bench 2.1 at 43.4, SWE Verified at 69.9 and GPQA at 85.4. So the claim of competing with a 35B holds for reasoning and does not hold for code.</p>
+
+  <p>They also report fewer output tokens as loops rise, 34, 42 and 44 percent fewer at two, three and four loops, and a lower cost per solved task at two loops on 10 of 13 benchmarks. That last figure rests on their throughput measurements, which are not published. Single source, no replication.</p>
+
+  <p>The catch is the runtime. The file is labelled for llama.cpp, but the architecture is not in llama.cpp yet. Support is pull request 32766, opened November 21, still a draft with no review comments as of December 23. vLLM support is pull request 69214, also open. Community quants appeared within a day of release, from imatrix builds to MLX ports, and none of them will load on a stock build until that pull request merges. For now this is a fork build, which makes it a weekend project rather than an evening one.</p>
+
+  <p>The licence is OpenMDW 1.1. Commercial use is allowed, and it puts the work of clearing rights on you rather than on NVIDIA. Worth reading before you ship anything made with it.</p>
+
+  <p>Three shorter notes from the same week.</p>
+
+  <p>Cascade 3 landed on December 18, a 30B mixture of experts with 3B active, aimed at agentic coding. On NVIDIA's table it scores 75.7 on SWE Verified and 85.3 on Terminal Bench 2.1, which is strong for the size. The BF16 weights are 63 GB, so four bit lands near 19 GB, and llama.cpp already supports this family, so it runs on a stock build today. Quantized versions are already up.</p>
+
+  <p>ExLlamaV3 1.7.5 shipped on December 19 with system memory offload for sparse attention caches, support for SoloSpec draft models, and faster quantization. Engine support now arrives within days of a model release, which was not true a year ago.</p>
+
+  <p>On memory, TechPowerUp reported TrendForce expecting consumer DRAM prices to improve toward late 2027, while 2027 supply is already sold out and vendors are signing contracts of up to seven years. If a build depends on buying memory, the forecast is not a reason to wait.</p>
+
+  <figure class="post-figure post-figure--narrow">
+    <img src="../images/art/treated/serpent-motif-3x2.jpg" alt="Engraving of the bronze serpent raised on a pole above a crowd of figures in a rocky landscape" width="1400" height="933">
+    <figcaption>The Bronze Serpent, after Gustave Dor&eacute;. The remedy was free to look at. The road out was not.</figcaption>
+  </figure>
+
+  <p>The lesson is short. Read the file size, not the name, and read the loop count as a compute budget you set per request. A four billion parameter model can now be asked to think four times as long on the same weights, which is a cheaper way to buy accuracy than a larger download, as long as your engine can run the architecture at all.</p>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ol>
+      <li>NVIDIA, <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-GGUF">Dory2.0 4B GGUF model card</a>, December 22, 2026 (architecture, loop counts, benchmarks, licence).</li>
+      <li>NVIDIA, <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16">Dory2.0 4B BF16 repository</a>, December 20, 2026.</li>
+      <li>NVIDIA Nemotron Labs, <a href="https://research.nvidia.com/labs/nemotron/dory2.0/">Dory2.0 4B release post</a>.</li>
+      <li>NVIDIA, <a href="https://arxiv.org/abs/2610.12582">One Model to Loop Them All: Elastic Latent Recurrence for Language Models</a>.</li>
+      <li>ggml-org, llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/32766">#32766</a>, Add Dory 2.0 support, opened November 21, 2026, draft with no reviews.</li>
+      <li>vllm-project, vLLM pull request <a href="https://github.com/vllm-project/vllm/pull/69214">#69214</a>, Add Dory2.0 support, open.</li>
+      <li>Hacker News, <a href="https://news.ycombinator.com/item?id=51031390">thread on the Dory2.0 release</a>, 87 points and 33 comments at the time of writing.</li>
+      <li>NVIDIA, <a href="https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B">Cascade 3 30B A3B model card</a>, December 18, 2026.</li>
+      <li>Bartowski, <a href="https://huggingface.co/bartowski/Nemotron-Labs-Cascade-3-30B-A3B-GGUF">Cascade 3 quantized builds</a>.</li>
+      <li>turboderp-org, <a href="https://github.com/turboderp-org/exllamav3/releases/tag/v1.7.5">ExLlamaV3 1.7.5 release notes</a>, December 19, 2026.</li>
+      <li>TechPowerUp, <a href="https://www.techpowerup.com/356076/report-nand-oversupply-builds-and-dram-prices-ease-in-2027">NAND oversupply builds and DRAM prices ease in 2027</a>, December 23, 2026.</li>
+      <li>TechPowerUp, <a href="https://www.techpowerup.com/356069/samsung-and-sk-hynix-extend-maximum-memory-contract-terms-to-seven-years">Samsung and SK hynix extend memory contract terms to seven years</a>, December 23, 2026.</li>
+    </ol>
+  </div>
+
+  <footer>
+    <p>Every project starts with a conversation.</p>
+    <p><a href="mailto:lab@slagforgelabs.ca">lab@slagforgelabs.ca</a></p>
+    <p><a href="../contact/index.html">Contact</a> &nbsp;/&nbsp; <a href="../terms/index.html">Terms</a> &nbsp;/&nbsp; <a href="../privacy/index.html">Privacy</a> &nbsp;/&nbsp; <a href="../legal/index.html">Legal</a> &nbsp;/&nbsp; <a href="../tools/index.html">Tools</a></p>
+    <p>Sudbury, Ontario Canada.</p>
+    <p>&copy; 2026 Slagforge Labs. All rights reserved.<br>Slagbot&trade; and Slagboss&trade; are trademarks of Slagforge Labs.</p>
+  </footer>
+</main>
+<script src="../hero-drift.js?v=202610261935" defer></script>
+<script src="../stray-bots.js?v=202610261935" defer></script>
+</body>
+</html>
