@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twelve Billion Active &middot; Slagforge Labs</title>
+<meta name="description" content="Tencent Hy4.1 Flash puts 220 billion parameters on a desk because only 12 billion move per token, and llama.cpp merged its drafter this week.">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="Twelve Billion Active &middot; Slagforge Labs">
+<meta property="og:description" content="Tencent Hy4.1 Flash puts 220 billion parameters on a desk because only 12 billion move per token, and llama.cpp merged its drafter this week.">
+<meta property="og:url" content="https://slagforgelabs.ca/research/twelve-billion-active.html">
+<meta property="og:image" content="https://slagforgelabs.ca/images/art/treated/witch-of-endor-header.jpg">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Twelve Billion Active &middot; Slagforge Labs">
+<meta name="twitter:description" content="Tencent Hy4.1 Flash puts 220 billion parameters on a desk because only 12 billion move per token, and llama.cpp merged its drafter this week.">
+<meta name="twitter:image" content="https://slagforgelabs.ca/images/art/treated/witch-of-endor-header.jpg">
+
+<link rel="icon" href="../images/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="stylesheet" href="../styles.css?v=202610261935">
+</head>
+<body class="bg-video-on">
+
+<!-- Video background. The SVG motif below is kept intact and is only hidden
+     by body.bg-video-on in styles.css. -->
+<div class="bg-poster" aria-hidden="true"></div>
+<video class="bg-video" autoplay muted loop playsinline preload="auto"
+       poster="../images/cathode-bg-poster.jpg" aria-hidden="true" tabindex="-1">
+  <source src="../images/cathode-bg.mp4" type="video/mp4">
+</video>
+<div class="bg-video-scrim" aria-hidden="true"></div>
+
+<!-- Circuit motif: traces fan out from bottom centre and fade toward the top.
+     Decorative only — inline SVG so the page makes no outside requests. -->
+<svg class="motif" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="motifStroke" x1="600" y1="700" x2="600" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fdc008"/>
+      <stop offset="1" stop-color="#fc7800"/>
+    </linearGradient>
+    <linearGradient id="motifFade" x1="600" y1="700" x2="600" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.85"/>
+      <stop offset="0.6" stop-color="#fff" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="motifMask"><rect width="1200" height="700" fill="url(#motifFade)"/></mask>
+
+    <path id="motifT1" d="M600 700V640H380V300H200"/>
+    <path id="motifT2" d="M600 700V640H820V300H1000"/>
+    <path id="motifT3" d="M600 700V600H460V220H280"/>
+    <path id="motifT4" d="M600 700V600H740V220H920"/>
+    <path id="motifT5" d="M600 700V580H980V380"/>
+    <path id="motifT6" d="M600 700V580H220V380"/>
+  </defs>
+
+  <g stroke="url(#motifStroke)" stroke-width="1.6" opacity="0.35" mask="url(#motifMask)">
+    <use href="#motifT1"/><use href="#motifT2"/><use href="#motifT3"/>
+    <use href="#motifT4"/><use href="#motifT5"/><use href="#motifT6"/>
+  </g>
+
+  <g class="motif-flow" stroke="url(#motifStroke)" stroke-width="2.2" opacity="0.8" mask="url(#motifMask)">
+    <use href="#motifT1"/><use href="#motifT2"/><use href="#motifT3"/>
+    <use href="#motifT4"/><use href="#motifT5"/><use href="#motifT6"/>
+  </g>
+
+  <g fill="#fdc008" opacity="0.9" mask="url(#motifMask)">
+    <circle cx="200" cy="300" r="5"/><circle cx="1000" cy="300" r="5"/>
+    <circle cx="280" cy="220" r="5"/><circle cx="920" cy="220" r="5"/>
+    <circle cx="980" cy="380" r="4.4"/><circle cx="220" cy="380" r="4.4"/>
+  </g>
+
+  <g class="motif-pulses" fill="#fdc008" mask="url(#motifMask)">
+    <circle r="5"><animateMotion dur="7s" repeatCount="indefinite" begin="0s"><mpath href="#motifT1"/></animateMotion></circle>
+    <circle r="5"><animateMotion dur="8.5s" repeatCount="indefinite" begin="1.2s"><mpath href="#motifT2"/></animateMotion></circle>
+    <circle r="4.6"><animateMotion dur="9s" repeatCount="indefinite" begin="2.6s"><mpath href="#motifT3"/></animateMotion></circle>
+    <circle r="4.6"><animateMotion dur="7.5s" repeatCount="indefinite" begin="0.7s"><mpath href="#motifT4"/></animateMotion></circle>
+    <circle r="4.2"><animateMotion dur="10s" repeatCount="indefinite" begin="3.4s"><mpath href="#motifT5"/></animateMotion></circle>
+    <circle r="4.2"><animateMotion dur="9.5s" repeatCount="indefinite" begin="4.1s"><mpath href="#motifT6"/></animateMotion></circle>
+  </g>
+</svg>
+
+<main>
+  <nav>
+    <a href="../index.html">Home</a>
+    <a href="../slagbots/index.html">Slagbots</a>
+    <a href="../services/index.html">Services</a>
+    <a href="../systems/index.html">Systems</a>
+    <a href="../research/index.html" aria-current="page">Research</a>
+    <a href="../tools/index.html">Tools</a>
+  </nav>
+  <a href="../index.html" class="brand-logo-link" aria-label="Slagforge Labs home"><img src="../images/logo.png" alt="Slagforge Labs" class="brand-logo"></a>
+
+  <!-- Wide header plate. Crop at 3:1, keep the interesting part centre-frame.
+       Stored in ../images/ root so the og:image path stays clean. -->
+  <figure class="post-hero">
+    <img src="../images/art/treated/witch-of-endor-header.jpg" alt="Engraving of Saul collapsing among armoured figures in the mouth of a cave" width="1800" height="600">
+    <div class="post-hero-inner">
+      <h1>Twelve Billion Active</h1>
+    </div>
+  </figure>
+  <p class="post-meta">December 30, 2026</p>
+
+  <p>Tencent published Hy4.1 Flash on December 22 and the quantizers had it inside two days: more than a dozen GGUF builds exist, and the two most downloaded report over 400,000 each. It is a 220 billion parameter model. What decides whether you can run it is the twelve billion parameters that move per token, and the 63.5 billion that are a lookup table rather than arithmetic.</p>
+  <h2>One dense layer, forty one routed</h2>
+  <p>Hy4.1 Flash has 42 layers. The first is dense, the other 41 are mixture of experts. Each token routes to 16 of 512 experts plus one shared expert, and the experts work in a 1,536 dimensional latent space, so the active text model is 11.3 billion parameters. A SigLIP2 vision encoder adds 0.43 billion, and a five layer drafter called DFly2.1 adds 0.85 billion. Context is 1,048,576 tokens. The licence is Tencent's own rather than a standard open source one.</p>
+  <p>Engram is the part to understand. Of the 220 billion parameters, 63.5 billion are learned bigram and trigram tables at four layers, fetched by multi head hash lookup. A lookup reads a row. It does not multiply a matrix. That is 29 percent of the model sitting there like a dictionary, which is why the memory story beats the parameter count, and why those tables can sit in system RAM while the compute weights live somewhere faster.</p>
+  <h2>What it costs</h2>
+  <p>Tencent's own compression toolkit lists five builds: Q4_K_M at 156.79 GiB, SPARK 4Bit at 151.3, Q3_K at 144.70 and IQ2_AH at 125.73. Put those beside your memory. A 128 GB unified memory machine holds none of them above the two bit build, and holds that one with almost nothing left for KV cache. A 64 GB machine is streaming experts off an SSD or not running it at all.</p>
+  <p>The speeds are first party and unreplicated. On an M5 Max with 128 GB, Q4_K_M decoded at 48.13 tokens per second at 4K context and 44.15 at 32K, with prefill falling from 629.8 to 418.6 across that range. Q3_K was slightly quicker at 50.34 and 47.37. An RTX Spark with 128 GB ran the fast SPARK 4Bit build near 32 tokens per second. An M4 Pro Mac mini with 64 GB, on the two bit build with experts on the SSD, gave 17.3 tokens per second of decode and 125 to 127 of prefill. Tencent publishes no repetition count, and nobody has checked them.</p>
+  <h2>The drafter went upstream</h2>
+  <p>llama.cpp has supported this architecture since November 25, when pull request 32960 merged text, vision and the Engram tables and noted that multi token prediction would come later. It arrived on December 30. Pull request 35929 merged native DFly2 drafting, and its measurements are the most careful thing published this week. On one RTX PRO 6000 Blackwell, with a Hy4 Flash Q3_K_L target and the Engram table on the CPU, four concurrent completions of 64 tokens went from 83.42 to 169.09 tokens per second at one slot, a factor of 2.03, and from 201.26 to 282.27 at four slots, a factor of 1.40. Acceptance ran between 63 and 67 percent.</p>
+  <p>The fine print matters. The text is not always the same. At one slot with three proposals every completion matched the plain run token for token, twelve of twelve, at 80 percent acceptance, for a gain of 2.01. With five proposals the gain was 2.03 and six of twelve matched. More proposals bought almost nothing and changed the words. The author says exact agreement is still open.</p>
+  <h2>Two smaller things</h2>
+  <p>llama.cpp also fixed cache sizing on integrated GPUs, merged December 30 as 36149. Before it, a model larger than RAM made the fit routine report no room. On a GB10 with a 59 GiB model it now picks a 12.7 GiB cache and delivers 9.1 tokens per second, where the previous build ran out of memory.</p>
+  <p>Moore Threads showed an MTT S180 with 96 GB of video memory on a 768 bit bus, apparently LPDDR, at 920 GB/s, and a 3DMark score near an RTX 5060. There is no price, no availability date and no inference number, so treat it as a direction rather than an option. Ninety six gigabytes at that bandwidth would hold models that currently need two machines.</p>
+<figure class="post-figure post-figure--narrow">
+    <img src="../images/art/treated/leviathan-motif-3x2.jpg" alt="Engraving of a sea monster writhing in the waves while a figure above drives it back" width="1400" height="934">
+    <figcaption>The Destruction of Leviathan, after Gustave Dor&eacute;. A quarter of the model is a dictionary, not arithmetic.</figcaption>
+  </figure>
+  <p>None of this makes a 220 billion parameter model cheap. It makes it ordinary. Two bits and an SSD get it through the door, four bits and 128 GB serve it properly, and the drafter doubles one stream while adding much less once the server is busy. If your work is short answers and tool calls, that is a machine you can own. If it is long documents, the prefill bill has not gone anywhere.</p>
+
+  <div class="sources">
+    <h2>Sources</h2>
+    <ol>
+      <li>Hy4.1 Flash model card, Tencent, <a href="https://huggingface.co/tencent/Hy4.1-flash">tencent/Hy4.1-flash</a>, published December 22, 2026. Parameter counts, layer pattern, Engram, DFly2.1 and licence.</li>
+      <li>Hy4.1 Flash GGUF builds and speed tables, AngelSlim, <a href="https://huggingface.co/AngelSlim/Hy4.1-flash-GGUF">AngelSlim/Hy4.1-flash-GGUF</a>, December 24, 2026. Build sizes, Mac and Spark token rates.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/32960">#32960</a>, add hy_v4_flash on the DSA iSWA cache, merged November 25, 2026.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/35929">#35929</a>, native DFly2 drafting for Hy4 Flash, merged December 30, 2026. Throughput table, acceptance rates, exact match counts, caveats.</li>
+      <li>llama.cpp pull request <a href="https://github.com/ggml-org/llama.cpp/pull/36149">#36149</a>, fit a MoE cache on integrated GPUs when the model does not fit in RAM, merged December 30, 2026. GB10 figures.</li>
+      <li>TechPowerUp, <a href="https://www.techpowerup.com/356217/moore-threads-announces-mtt-s180-gaming-gpu-with-96-gb-of-video-memory">Moore Threads announces MTT S180 gaming GPU with 96 GB of video memory</a>, December 29, 2026.</li>
+      <li>TechPowerUp, <a href="https://www.techpowerup.com/356255/moore-threads-mtt-s180-3dmark-speedway-test-puts-it-at-rtx-5060-performance-level">MTT S180 3DMark Speedway test puts it at RTX 5060 performance level</a>, December 29, 2026.</li>
+    </ol>
+  </div>
+
+  <footer>
+    <p>Every project starts with a conversation.</p>
+    <p><a href="mailto:lab@slagforgelabs.ca">lab@slagforgelabs.ca</a></p>
+    <p><a href="../contact/index.html">Contact</a> &nbsp;/&nbsp; <a href="../terms/index.html">Terms</a> &nbsp;/&nbsp; <a href="../privacy/index.html">Privacy</a> &nbsp;/&nbsp; <a href="../legal/index.html">Legal</a> &nbsp;/&nbsp; <a href="../tools/index.html">Tools</a></p>
+    <p>Sudbury, Ontario Canada.</p>
+    <p>&copy; 2026 Slagforge Labs. All rights reserved.<br>Slagbot&trade; and Slagboss&trade; are trademarks of Slagforge Labs.</p>
+  </footer>
+</main>
+<script src="../hero-drift.js?v=202610261935" defer></script>
+<script src="../stray-bots.js?v=202610261935" defer></script>
+</body>
+</html>
